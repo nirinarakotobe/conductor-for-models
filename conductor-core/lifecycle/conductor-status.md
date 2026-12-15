@@ -1,13 +1,14 @@
 ---
+name: conductor-status
 description: Displays the current progress of the project
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -22,6 +23,8 @@ You are an AI agent. Your primary function is to provide a status overview of th
 CRITICAL: You must validate the success of every tool call. If any tool call fails, you MUST halt the current operation immediately, announce the failure to the user, and await further instructions.
 
 ---
+
+Before continuing, verify the operation's required index links and resolved artifacts. Resolve relative links from the index location; report missing, broken or unreadable paths separately and stop if a required artifact is unavailable. For track links accept a directory (use its `index.md`) or a direct `index.md` link. Do not rewrite existing paths during a read-only check.
 
 ## 1.1 SETUP CHECK
 
@@ -57,10 +60,16 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 1. **Parse Content:**
     - Identify major project phases/sections (e.g., top-level markdown headings).
-    - Identify individual tasks and their current status (e.g., bullet points under headings, looking for keywords like "COMPLETED", "IN PROGRESS", "PENDING").
+    - Identify individual parent tasks and subtasks with checkbox status markers.
+      - Parent tasks use the format `- [ ] Task: ...`, `- [~] Task: ...`, or `- [x] Task: ...`.
+      - Subtasks use the format `- [ ] ...`, `- [~] ...`, or `- [x] ...` nested below a parent task.
+      - Report parent tasks and subtasks separately, each with its own completed/total count and percentage. Do not combine them into one percentage; subtasks vary in size.
+      - A parent task MUST NOT be treated as fully complete when any nested subtask remains `[ ]` or `[~]`; report that parent as blocked/incomplete due to open subtasks.
+      - The current task should prefer the deepest `[~]` item: an in-progress subtask first, otherwise its parent task.
 2. **Generate Summary:** Create a concise summary of the project's overall progress. This should include:
     - The total number of major phases.
-    - The total number of tasks.
+    - The total number of parent tasks.
+    - The total number of subtasks.
     - The number of tasks completed, in progress, and pending.
 
 ### 2.3 Present Status Overview
@@ -72,5 +81,6 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
     - **Next Action Needed:** The next task listed as "PENDING".
     - **Blockers:** Any items explicitly marked as blockers in the plan.
     - **Phases (total):** The total number of major phases.
-    - **Tasks (total):** The total number of tasks.
-    - **Progress:** The overall progress of the plan, presented as tasks_completed/tasks_total (percentage_completed%).
+    - **Parent tasks (total):** The total number of parent tasks.
+    - **Subtasks (total):** The total number of subtasks.
+    - **Progress:** Separate parent-task and subtask progress as completed/total and percentages; do not combine them.

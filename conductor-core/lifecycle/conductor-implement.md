@@ -1,13 +1,14 @@
 ---
+name: conductor-implement
 description: Executes the tasks defined in the specified track's plan
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -22,6 +23,8 @@ You are an AI agent assistant for the Conductor spec-driven development framewor
 CRITICAL: You must validate the success of every tool call. If any tool call fails, you MUST halt the current operation immediately, announce the failure to the user, and await further instructions.
 
 ---
+
+Before continuing, verify the operation's required index links and resolved artifacts. Resolve relative links from the index location; report missing, broken or unreadable paths separately and stop if a required artifact is unavailable. For track links accept a directory (use its `index.md`) or a direct `index.md` link. Do not rewrite existing paths during a read-only check.
 
 ## 1.1 SETUP CHECK
 
@@ -80,29 +83,33 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 2. **Update Status to 'In Progress':**
 
     - Before beginning any work, you MUST update the status of the selected track in the **Tracks Registry** file.
-    - This requires finding the specific heading for the track (e.g., `## [ ] Track: <Description>`) and replacing it with the updated status (e.g., `## [~] Track: <Description>`) in the **Tracks Registry** file you identified earlier.
+    - Locate the selected registry entry in either `- [ ] **Track: ...**` or `## [ ] Track: ...` format, including `[~]` and `[x]` variants. Update only its status marker to `[~]`, preserving the entry format, link and other content.
 
 3. **Load Track Context:**
     a. **Identify Track Folder:** From the tracks file, identify the track's folder link to get the `<track_id>`.
     b. **Read Files:** - **Track Context:** Using the **Universal File Resolution Protocol**, resolve and read the **Specification** and **Implementation Plan** for the selected track. - **Workflow:** Resolve **Workflow** (via the **Universal File Resolution Protocol** using the project's index file).
     c. **Error Handling:** If you fail to read any of these files, you MUST stop and inform the user of the error.
-    d. **Activate Relevant Codex Skills:**
-       - Check for installed skills in repo-local `.codex/skills/`.
-       - Check global skills in `${CODEX_HOME:-$HOME/.codex}/skills/` and `~/.codex/skills/`.
-       - If `conductor/skills/catalog.md` or `${CODEX_HOME:-$HOME/.codex}/conductor/skills/catalog.md` exists, read it as a recommendation catalog.
+    d. **Activate Relevant Installed Skills:**
+       - Check for skills available to the current platform, including project-local skills.
+       - Check user-level skills available to the current platform.
+       - If `conductor/skills/catalog.md` or a configured user catalog exists, read it as a recommendation catalog.
        - Based on the track's **Specification**, **Implementation Plan**, **Product Definition**, and catalog detection signals, determine whether any installed skills are relevant.
        - For every relevant installed skill, read its `SKILL.md` and explicitly apply its guidelines during task execution.
        - Do not download external skills during implementation unless the user explicitly asks.
 
 4. **Execute Tasks and Update Track Plan:**
     a. **Announce:** State that you will now execute the tasks from the track's **Implementation Plan** by following the procedures in the **Workflow**.
-    b. **Iterate Through Tasks:** You MUST now loop through each task in the track's **Implementation Plan** one by one.
-    c. **For Each Task, You MUST:**
-    i. **Defer to Workflow:** The **Workflow** file is the **single source of truth** for the entire task lifecycle. You MUST now read and execute the procedures defined in the "Task Workflow" section of the **Workflow** file you have in your context. Follow its steps for implementation, testing, and committing precisely.
+    b. **Iterate Through Tasks and Subtasks:** You MUST loop through each parent task and each nested subtask in the track's **Implementation Plan** in the exact order they appear.
+       - Parent tasks use `- [ ] Task: ...`, `- [~] Task: ...`, or `- [x] Task: ...`.
+       - Subtasks use nested checkbox lines such as `- [ ] ...`, `- [~] ...`, or `- [x] ...` below a parent task.
+       - If a parent task contains subtasks, implement and mark each subtask complete before marking the parent task complete.
+       - A parent task with any `[ ]` or `[~]` subtask MUST remain incomplete, even if some parent-level code work has been done.
+       - If a parent task is already `[x]` but contains incomplete subtasks, treat the parent as inconsistent and reopen it to `[~]` before continuing those subtasks.
+    c. **Follow the Workflow:** Read and follow the project **Workflow** for implementation and testing. Update subtask status as work progresses; no individual subtask requires a code commit, plan-update commit, Git note, or SHA. Perform the task-level commit and record its SHA when the parent task is complete, according to the workflow.
 
 5. **Finalize Track:**
-    - After all tasks in the track's local **Implementation Plan** are completed, you MUST update the track's status in the **Tracks Registry**.
-    - This requires finding the specific heading for the track (e.g., `## [~] Track: <Description>`) and replacing it with the completed status (e.g., `## [x] Track: <Description>`).
+    - After all parent tasks and all subtasks in the track's local **Implementation Plan** are completed, you MUST update the track's status in the **Tracks Registry**.
+    - Locate the selected entry in either supported registry format and update only its status marker to `[x]`, preserving the format, link and other content.
     - **Commit Changes:** Stage the **Tracks Registry** file and commit with the message `chore(conductor): Mark track '<track_description>' as complete`.
     - Announce that the track is fully complete and the tracks file has been updated.
 
@@ -180,7 +187,7 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 3. **Handle User Response:**
     - **If user chooses "A" (Review):**
-      - Announce: "Please run `$conductor-review` to verify the completed work. You can archive or delete the track after the review."
+      - If the user requested a review or selects this option, invoke the platform review workflow directly when available; otherwise explain how to start it. Do not request a second confirmation for an already authorized review. Archive or delete only after an explicit choice.
     - **If user chooses "B" (Archive):**
       i. **Create Archive Directory:** Check for the existence of `conductor/archive/`. If it does not exist, create it.
       ii. **Archive Track Folder:** Move the track's folder from its current location (resolved via the **Tracks Directory**) to `conductor/archive/<track_id>`.

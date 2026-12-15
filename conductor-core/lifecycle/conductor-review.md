@@ -1,13 +1,14 @@
 ---
+name: conductor-review
 description: Reviews completed track work or current changes against Conductor guidelines and the plan
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -31,6 +32,8 @@ Your goal is to review a specific track or a set of changes against the project'
 CRITICAL: You must validate the success of every tool call. If any tool call fails, halt the current operation, announce the failure, and wait for user direction unless the failure is clearly recoverable.
 
 ---
+
+Before continuing, verify the operation's required index links and resolved artifacts. Resolve relative links from the index location; report missing, broken or unreadable paths separately and stop if a required artifact is unavailable. For track links accept a directory (use its `index.md`) or a direct `index.md` link. Do not rewrite existing paths during a read-only check.
 
 ## 1.1 SETUP CHECK
 
@@ -56,7 +59,7 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 ### 2.1 Identify Scope
 
 1. **Check User Input:**
-   - If `$ARGUMENTS` is populated, use it as the target scope.
+   - If the user supplied a scope, use it as the target scope.
    - Accepted examples: a track name, a track id, `current` for uncommitted changes, or an explicit git revision range such as `main..HEAD`.
 
 2. **Auto-Detect Scope:**
@@ -79,15 +82,16 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
    - Check for `conductor/code_styleguides/`; if it exists, list and read all `.md` files in it.
    - Treat styleguide violations as **High** severity when the guide is explicit.
 
-2. **Load Codex Skills Context:**
-   - Check repo-local `.codex/skills/`.
-   - Check global skills at `${CODEX_HOME:-$HOME/.codex}/skills/` and `~/.codex/skills/`.
+2. **Load Installed Skills Context:**
+   - Check project-local skills available to the current platform.
+   - Check user-level skills available to the current platform.
    - If relevant skills are installed for the reviewed domain, read their `SKILL.md` files and apply their constraints during review.
-   - If `conductor/skills/catalog.md` or `${CODEX_HOME:-$HOME/.codex}/conductor/skills/catalog.md` exists, use it only as a recommendation/reference catalog. Do not download external skills unless the user explicitly asks.
+   - If `conductor/skills/catalog.md` or a configured user catalog exists, use it only as a recommendation/reference catalog. Do not download external skills unless the user explicitly asks.
 
 3. **Load Track Context When Reviewing A Track:**
    - Resolve and read the track's **Specification**, **Implementation Plan**, and **Metadata** using the Universal File Resolution Protocol.
-   - Parse `plan.md` for recorded commit hashes in completed tasks, review-fix tasks, and phase checkpoints.
+   - Parse `plan.md` for recorded commit hashes in completed parent tasks, completed subtasks, review-fix tasks, and phase checkpoints.
+   - Treat nested checkbox lines (`- [x] ... <sha>`) as first-class completed plan items during review; do not ignore subtask SHAs. Deduplicate resolved commit SHAs before review or revert; a shared SHA must be processed only once.
    - If no commit hashes are recorded yet, fall back to the best available range, such as `git merge-base HEAD main..HEAD`, `origin/main..HEAD`, or current uncommitted changes. State the chosen fallback.
 
 4. **Load and Analyze Changes:**
@@ -107,7 +111,7 @@ Perform these checks on the retrieved context and diff:
 4. **Style Compliance:** Check `product-guidelines.md`, `tech-stack.md`, and every active file in `conductor/code_styleguides/`.
 5. **Testing:** Determine whether meaningful tests exist for the change. Identify missing test coverage for changed behavior.
 6. **Automated Verification:** Infer the most appropriate test command from the repository structure and ask before running it if the command may be expensive or needs network access. Run non-interactive commands with CI-style flags when practical, such as `CI=true npm test`.
-7. **Skill-Specific Checks:** Apply relevant installed Codex skills and catalog recommendations when they match the domain.
+7. **Skill-Specific Checks:** Apply relevant installed installed skills and catalog recommendations when they match the domain.
 
 ### 2.4 Output Findings
 

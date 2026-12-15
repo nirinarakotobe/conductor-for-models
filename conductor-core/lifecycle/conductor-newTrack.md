@@ -1,13 +1,14 @@
 ---
+name: conductor-newtrack
 description: Plans a track, generates track-specific spec documents and updates the tracks file
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -22,6 +23,8 @@ You are an AI agent assistant for the Conductor spec-driven development framewor
 CRITICAL: You must validate the success of every tool call. If any tool call fails, you MUST halt the current operation immediately, announce the failure to the user, and await further instructions.
 
 ---
+
+Before continuing, verify the operation's required index links and resolved artifacts. Resolve relative links from the index location; report missing, broken or unreadable paths separately and stop if a required artifact is unavailable. For track links accept a directory (use its `index.md`) or a direct `index.md` link. Do not rewrite existing paths during a read-only check.
 
 ## 1.1 SETUP CHECK
 
@@ -48,8 +51,8 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 1. **Load Project Context:** Read and understand the content of the project documents (**Product Definition**, **Tech Stack**, etc.) resolved via the **Universal File Resolution Protocol**.
 2. **Get Track Description:**
-    - **If `$ARGUMENTS` contains a description:** Use the content of `$ARGUMENTS`.
-    - **If `$ARGUMENTS` is empty:** Ask the user:
+    - **If the user request contains a description:** Use the description supplied by the user.
+    - **If the user has not provided a description:** Ask the user:
       > "Please provide a brief description of the track (feature, bug fix, chore, etc.) you wish to start."
       > Await the user's response and use it as the track description.
 3. **Infer Track Type:** Analyze the description to determine if it is a "Feature" or "Something Else" (e.g., Bug, Chore, Refactor). Do NOT ask the user to classify it.
@@ -62,7 +65,7 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 2. **Questioning Phase:** Ask a series of questions to gather details for the `spec.md`. Tailor questions based on the track type (Feature or Other).
 
-    - **CRITICAL:** You MUST ask these questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+    - **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
     - **General Guidelines:**
 
       - Refer to information in **Product Definition**, **Tech Stack**, etc., to ask context-aware questions.
@@ -81,7 +84,7 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
         - **If Exclusive Choice:** Formulate a direct question that guides the user to a single, clear decision. You MUST NOT add "(Select all that apply)".
 
       - **3. Interaction Flow:**
-        - **CRITICAL:** You MUST ask questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+        - **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
         - The last option for every multiple-choice question MUST be "Type your own answer".
         - Confirm your understanding by summarizing before moving on to the next question or section..
 
@@ -135,13 +138,13 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
     > "Does this plan look correct and cover all the necessary steps based on the spec and our workflow? Please suggest any changes or confirm."
     > Await user feedback and revise the `plan.md` content until confirmed.
 
-### 2.4 Skill Recommendation (Codex-Safe)
+### 2.4 Skill Recommendation (Optional)
 
 1. **Analyze Needs:**
-    - Check for a skill catalog at `conductor/skills/catalog.md`, `${CODEX_HOME:-$HOME/.codex}/conductor/skills/catalog.md`, or `~/.codex/conductor/skills/catalog.md`.
-    - If no catalog exists, announce that no Conductor skill catalog is available and skip this section.
+    - Check for a skill catalog at `conductor/skills/catalog.md`, a configured user catalog.
+    - If no catalog exists, continue by checking installed skills; the catalog is optional.
     - If a catalog exists, read it and compare the confirmed `spec.md`, `plan.md`, **Product Definition**, and **Tech Stack** against the catalog's detection signals.
-    - Check installed Codex skills in repo-local `.codex/skills/` and global `${CODEX_HOME:-$HOME/.codex}/skills/` / `~/.codex/skills/`.
+    - Check relevant skills available through the current platform, including its project-local and user-level skill locations.
 
 2. **Recommend Relevant Skills:**
     - If relevant missing skills are found, present their names, descriptions, and why they match the track.
@@ -150,7 +153,7 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 3. **Apply Installed Skills:**
     - If relevant skills are already installed, read their `SKILL.md` files and carry their constraints forward into the generated plan.
-    - If the user installs or adds new skills, ask them to restart/reload Codex skills if their environment requires it before implementation.
+    - If the user installs or adds new skills, ask them to restart/reload installed skills if their environment requires it before implementation.
 
 ### 2.5 Create Track Artifacts and Update Main Plan
 
@@ -194,10 +197,10 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
       ---
 
       - [ ] **Track: <Track Description>**
-            _Link: [./<Relative Track Path>/](./<Relative Track Path>/)_
+            _Link: [<Relative Track Path>/index.md](<Relative Track Path>/index.md)_
       ```
 
-      (Replace `<Relative Track Path>` with the path to the track directory relative to the **Tracks Registry** file location.)
+      (Replace `<Relative Track Path>` with the path to the track directory relative to the **Tracks Registry** file location. Verify the link resolves to the new track index. Accept existing registry links to either a track directory or its `index.md`.)
 
 7. **Commit Track Artifacts:**
     - Stage the **Tracks Registry** and the new track directory.

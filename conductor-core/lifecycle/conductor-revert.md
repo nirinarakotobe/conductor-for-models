@@ -1,13 +1,14 @@
 ---
+name: conductor-revert
 description: Reverts previous work
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -28,6 +29,8 @@ Your workflow MUST anticipate and handle common non-linear Git histories, such a
 CRITICAL: You must validate the success of every tool call. If any tool call fails, you MUST halt the current operation immediately, announce the failure to the user, and await further instructions.
 
 ---
+
+Before continuing, verify the operation's required index links and resolved artifacts. Resolve relative links from the index location; report missing, broken or unreadable paths separately and stop if a required artifact is unavailable. For track links accept a directory (use its `index.md`) or a direct `index.md` link. Do not rewrite existing paths during a read-only check.
 
 ## 1.1 SETUP CHECK
 
@@ -105,7 +108,8 @@ CRITICAL: You must validate the success of every tool call. If any tool call fai
 
 1. **Identify Implementation Commits:**
 
-   - Find the primary SHA(s) for all tasks and phases recorded in the target's **Implementation Plan**.
+   - Find the primary SHA(s) for all parent tasks, subtasks, and phases recorded in the target's **Implementation Plan**.
+   - Treat nested checkbox lines (`- [x] ... <sha>`) as first-class plan items during revert; do not ignore subtask SHAs. Deduplicate resolved commit SHAs before review or revert; a shared SHA must be processed only once.
    - **Handle "Ghost" Commits (Rewritten History):** If a SHA from a plan is not found in Git, announce this. Search the Git log for a commit with a highly similar message and ask the user to confirm it as the replacement. If not confirmed, halt.
 
 2. **Identify Associated Plan-Update Commits:**

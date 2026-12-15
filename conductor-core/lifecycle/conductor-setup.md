@@ -1,13 +1,14 @@
 ---
+name: conductor-setup
 description: Scaffolds the project and sets up the Conductor environment
 ---
 <!-- markdownlint-disable MD013 -->
 
+Read `conductor/reference/file-resolution.md` for the Universal File Resolution Protocol when available. If absent, resolve links relative to their index, accept registry links to track directories or their `index.md`, use default paths only when links are absent, and report missing, broken, or unreadable required targets.
+
 # User Input
 
-```text
-$ARGUMENTS
-```
+Use the current user request and any supplied arguments.
 
 CRITICAL: Conductor artifacts are normal project files.
 
@@ -27,42 +28,12 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 
 ## 1.1 BEGIN `RESUME` CHECK
 
-**PROTOCOL: Before starting the setup, determine the project's state using the state file.**
+**PROTOCOL: Audit artifacts before trusting the state file.**
 
-1. **Read State File:** Check for the existence of `conductor/setup_state.json`.
-
-   - If it does not exist, perform the artifact audit in Step 1.1.3. If the audit finds a coherent resume target, jump there; otherwise proceed to Step 1.2.
-   - If it exists, read its content.
-
-2. **Resume Based on State:**
-
-   - Let the value of `last_successful_step` in the JSON file be `STEP`.
-   - Based on the value of `STEP`, jump to the **next logical section**:
-
-   - If `STEP` is empty, proceed to **Section 2.0**.
-   - If `STEP` is "2.1_product_guide", announce "Resuming setup: The Product Guide (`product.md`) is already complete. Next, we will create the Product Guidelines." and proceed to **Section 2.2**.
-   - If `STEP` is "2.2_product_guidelines", announce "Resuming setup: The Product Guide and Product Guidelines are complete. Next, we will define the Technology Stack." and proceed to **Section 2.3**.
-   - If `STEP` is "2.3_tech_stack", announce "Resuming setup: The Product Guide, Guidelines, and Tech Stack are defined. Next, we will select Code Styleguides." and proceed to **Section 2.4**.
-   - If `STEP` is "2.4_code_styleguides", announce "Resuming setup: All guides and the tech stack are configured. Next, we will define the project workflow." and proceed to **Section 2.5**.
-   - If `STEP` is "2.5_workflow", announce "Resuming setup: The workflow is defined. Next, we will evaluate optional agent skills." and proceed to **Section 2.6**.
-   - If `STEP` is "2.6_agent_skills", announce "Resuming setup: The initial project scaffolding is complete. Next, we will generate the first track." and proceed to **Phase 2 (3.0)**.
-   - If `STEP` is "3.3_initial_track_generated":
-     - Announce: "The project has already been initialized. You can create a new track with `$conductor-newTrack` or start implementing existing tracks with `$conductor-implement`."
-     - Halt the `setup` process.
-   - If `STEP` is unrecognized, announce an error and halt.
-
-3. **Artifact Audit Fallback:** If `setup_state.json` is absent or incomplete, audit existing files/directories in `conductor/` and resume from the most advanced coherent state instead of restarting from scratch.
-
-   | Artifact Exists | Resume Target | Announcement |
-   | --- | --- | --- |
-   | Complete `tracks/<track_id>/` with `spec.md`, `plan.md`, `metadata.json`, and `index.md` | Halt | "The project is already initialized. Use `$conductor-newTrack`, `$conductor-implement`, or `$conductor-status`." |
-   | `index.md` and `tracks.md` | Section 3.0 | "Resuming setup: scaffolding exists. Next: verify or generate the first track." |
-   | `workflow.md` | Section 2.6 | "Resuming setup: workflow is defined. Next: evaluate optional agent skills." |
-   | `code_styleguides/` | Section 2.5 | "Resuming setup: guides and tech stack are configured. Next: define project workflow." |
-   | `tech-stack.md` | Section 2.4 | "Resuming setup: tech stack is defined. Next: select code style guides." |
-   | `product-guidelines.md` | Section 2.3 | "Resuming setup: product guidelines are complete. Next: define the technology stack." |
-   | `product.md` | Section 2.2 | "Resuming setup: product guide is complete. Next: create product guidelines." |
-   | none | Section 2.0 | none |
+1. Read `conductor/setup_state.json` if present. Treat its last successful step as a hint, not proof of completion; handle missing, malformed or unknown state by auditing artifacts.
+2. Inspect, in order, `product.md`, `product-guidelines.md`, `tech-stack.md`, `code_styleguides/`, and `workflow.md` under `conductor/`. Verify each exists and is readable (and directories are directories). The first missing or unreadable artifact is the resume step; do not skip an earlier gap merely because a later file or state entry exists. Preserve existing files and report inconsistencies.
+3. If `conductor/index.md` exists, inspect its local Markdown links: resolve them relative to the index directory, distinguish missing targets from unreadable files, and report broken links without overwriting the index. Verify the registry and relevant track links and their `index.md`, specification, plan and metadata before declaring setup and its initial track complete. A link to a track directory resolves to its `index.md`; a link directly to `index.md` is also valid. If the index is missing or links are broken, resume the appropriate index or track step after explaining the gap.
+4. If all scaffolding and a registered complete track are present, announce that setup is complete and halt. Otherwise announce the first incomplete step in plain language and resume there. Do not reinitialize a complete artifact without the user's request.
 
 ---
 
@@ -111,9 +82,9 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
             ```
 
             - **2.1 File Size and Relevance Triage:**
-                1. **Respect Ignore Files:** Before scanning any files, you MUST check for the existence of `.codexignore` and `.gitignore` files. If either or both exist, you MUST use their combined patterns to exclude files and directories from your analysis. Patterns in `.codexignore` should take precedence over `.gitignore` if there are conflicts. This is the primary mechanism for avoiding token-heavy, irrelevant files like `node_modules`.
+                1. **Respect Ignore Files:** Before scanning any files, you MUST check for the existence of the current platform's ignore file (if supported) and `.gitignore`. If either or both exist, you MUST use their combined patterns to exclude files and directories from your analysis. Apply the platform's documented ignore behavior when patterns conflict. This is the primary mechanism for avoiding token-heavy, irrelevant files like `node_modules`.
                 2. **Efficiently List Relevant Files:** To list the files for analysis, you MUST use a command that respects the ignore files. For example, you can use `git ls-files --exclude-standard -co | xargs -n 1 dirname | sort -u` which lists all relevant directories (tracked by Git, plus other non-ignored files) without listing every single file. If Git is not used, you must construct a `find` command that reads the ignore files and prunes the corresponding paths.
-                3. **Fallback to Manual Ignores:** ONLY if neither `.codexignore` nor `.gitignore` exists, you should fall back to manually ignoring common directories. Example command: `ls -lR -I 'node_modules' -I '.m2' -I 'build' -I 'dist' -I 'bin' -I 'target' -I '.git' -I '.idea' -I '.vscode'`.
+                3. **Fallback to Manual Ignores:** ONLY if neither a platform ignore file nor `.gitignore` exists, you should fall back to manually ignoring common directories. Example command: `ls -lR -I 'node_modules' -I '.m2' -I 'build' -I 'dist' -I 'bin' -I 'target' -I '.git' -I '.idea' -I '.vscode'`.
                 4. **Prioritize Key Files:** From the filtered list of files, focus your analysis on high-value, low-size files first, such as `package.json`, `pom.xml`, `requirements.txt`, `go.mod`, and other configuration or manifest files.
                 5. **Handle Large Files:** For any single file over 1MB in your filtered list, DO NOT read the entire file. Instead, read only the first and last 20 lines (using `head` and `tail`) to infer its purpose.
 
@@ -150,7 +121,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 ### 2.1 Generate Product Guide (Interactive)
 
 1. **Introduce the Section:** Announce that you will now help the user create the `product.md`.
-2. **Ask Questions Sequentially:** Ask one question at a time. Wait for and process the user's response before asking the next question. Continue this interactive process until you have gathered enough information. - **CONSTRAINT:** Limit your inquiry to a maximum of 5 questions. - **SUGGESTIONS:** For each question, generate 3 high-quality suggested answers based on common patterns or context you already have. - **Example Topics:** Target users, goals, features, etc
+2. **Ask Questions Sequentially:** Ask only for missing information. Group related questions in a structured form when available; otherwise ask one at a time. Stop once enough information is available. - **CONSTRAINT:** Limit your inquiry to a maximum of 5 questions. - **SUGGESTIONS:** For each question, generate 3 high-quality suggested answers based on common patterns or context you already have. - **Example Topics:** Target users, goals, features, etc
     **\*General Guidelines:**
     - **1. Classify Question Type:** Before formulating any question, you MUST first classify its purpose as either "Additive" or "Exclusive Choice".
     *Use **Additive** for brainstorming and defining scope (e.g., users, goals, features, project guidelines). These questions allow for multiple answers. \* Use **Exclusive Choice** for foundational, singular commitments (e.g., selecting a primary technology, a specific workflow rule). These questions require a single answer.
@@ -160,7 +131,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
                 * **If Exclusive Choice:** Formulate a direct question that guides the user to a single, clear decision. You MUST NOT add "(Select all that apply)".
 
             * **3. Interaction Flow:**
-                    * **CRITICAL:** You MUST ask questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+                    * **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
                 * The last two options for every multiple-choice question MUST be "Type your own answer", and "Autogenerate and review product.md".
                 * Confirm your understanding by summarizing before moving on.
             - **Format:** You MUST present these as a vertical list, with each option on its own line.
@@ -188,7 +159,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
     > A) **Approve:** The document is correct and we can proceed.
     > B) **Suggest Changes:** Tell me what to modify.
     >
-    > You can always edit the generated file with the Codex built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
+    > You can always edit the generated file with the assistant built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
     > Please respond with A or B."
     - **Loop:** Based on user response, either apply changes and re-present the document, or break the loop on approval.
 5. **Write File:** Once approved, append the generated content to the existing `conductor/product.md` file, preserving the `# Initial Concept` section.
@@ -199,7 +170,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 ### 2.2 Generate Product Guidelines (Interactive)
 
 1. **Introduce the Section:** Announce that you will now help the user create the `product-guidelines.md`.
-2. **Ask Questions Sequentially:** Ask one question at a time. Wait for and process the user's response before asking the next question. Continue this interactive process until you have gathered enough information.
+2. **Ask Questions Sequentially:** Ask only for missing information. Group related questions in a structured form when available; otherwise ask one at a time. Stop once enough information is available.
 
    - **CONSTRAINT:** Limit your inquiry to a maximum of 5 questions.
    - **SUGGESTIONS:** For each question, generate 3 high-quality suggested answers based on common patterns or context you already have. Provide a brief rationale for each and highlight the one you recommend most strongly.
@@ -217,7 +188,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
        - **If Additive:** Formulate an open-ended question that encourages multiple points. You MUST then present a list of options and add the exact phrase "(Select all that apply)" directly after the question.
        - **If Exclusive Choice:** Formulate a direct question that guides the user to a single, clear decision. You MUST NOT add "(Select all that apply)".
 
-     - **3. Interaction Flow:** \* **CRITICAL:** You MUST ask questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+     - **3. Interaction Flow:** \* **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
        - The last two options for every multiple-choice question MUST be "Type your own answer" and "Autogenerate and review product-guidelines.md".
        - Confirm your understanding by summarizing before moving on.
      - **Format:** You MUST present these as a vertical list, with each option on its own line.
@@ -244,7 +215,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
    > A) **Approve:** The document is correct and we can proceed.
    > B) **Suggest Changes:** Tell me what to modify.
    >
-   > You can always edit the generated file with the Codex built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
+   > You can always edit the generated file with the assistant built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
    > Please respond with A or B."
    - **Loop:** Based on user response, either apply changes and re-present the document, or break the loop on approval.
 5. **Write File:** Once approved, write the generated content to the `conductor/product-guidelines.md` file.
@@ -255,7 +226,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 ### 2.3 Generate Tech Stack (Interactive)
 
 1. **Introduce the Section:** Announce that you will now help define the technology stacks.
-2. **Ask Questions Sequentially:** Ask one question at a time. Wait for and process the user's response before asking the next question. Continue this interactive process until you have gathered enough information.
+2. **Ask Questions Sequentially:** Ask only for missing information. Group related questions in a structured form when available; otherwise ask one at a time. Stop once enough information is available.
 
    - **CONSTRAINT:** Limit your inquiry to a maximum of 5 questions.
    - **SUGGESTIONS:** For each question, generate 3 high-quality suggested answers based on common patterns or context you already have.
@@ -273,7 +244,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
        - **If Additive:** Formulate an open-ended question that encourages multiple points. You MUST then present a list of options and add the exact phrase "(Select all that apply)" directly after the question.
        - **If Exclusive Choice:** Formulate a direct question that guides the user to a single, clear decision. You MUST NOT add "(Select all that apply)".
 
-     - **3. Interaction Flow:** \* **CRITICAL:** You MUST ask questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+     - **3. Interaction Flow:** \* **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
        - The last two options for every multiple-choice question MUST be "Type your own answer" and "Autogenerate and review tech-stack.md".
        - Confirm your understanding by summarizing before moving on.
      - **Format:** You MUST present these as a vertical list, with each option on its own line.
@@ -303,7 +274,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
    > A) **Approve:** The document is correct and we can proceed.
    > B) **Suggest Changes:** Tell me what to modify.
    >
-   > You can always edit the generated file with the Codex built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
+   > You can always edit the generated file with the assistant built-in option "Modify with external editor" (if present), or with your favorite external editor after this step.
    > Please respond with A or B."
    - **Loop:** Based on user response, either apply changes and re-present the document, or break the loop on approval.
 5. **Write File:** Once approved, write the generated content to the `conductor/tech-stack.md` file.
@@ -360,16 +331,16 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
    - **Commit State:** After the `workflow.md` file is successfully written or updated, you MUST immediately write to `conductor/setup_state.json` with the exact content:
      `{"last_successful_step": "2.5_workflow"}`
 
-### 2.6 Select Agent Skills (Codex-Safe)
+### 2.6 Select Agent Skills (Optional)
 
 1. **Analyze and Recommend:**
-   - Read the skill catalog from `conductor/skills/catalog.md`, `${CODEX_HOME:-$HOME/.codex}/conductor/skills/catalog.md`, or `~/.codex/conductor/skills/catalog.md`.
-   - If no catalog exists, announce "Skills catalog not found. Skipping skill selection." and continue to Section 2.7.
-   - Detect applicable skills by matching catalog detection signals against project files, `conductor/product.md`, and `conductor/tech-stack.md`.
-   - Check installed Codex skills in repo-local `.codex/skills/` and global `${CODEX_HOME:-$HOME/.codex}/skills/` / `~/.codex/skills/`.
+   - If present, read the user or project skill catalog from `conductor/skills/catalog.md`, a configured user catalog.
+   - If no catalog exists, continue by checking installed skills; the catalog is optional.
+   - Identify applicable installed skills from their descriptions and project context. If a catalog exists, also match its detection signals against project files, `conductor/product.md`, and `conductor/tech-stack.md`.
+   - Check relevant skills available through the current platform, including its project-local and user-level skill locations.
 
 2. **Determine Mode:**
-   - If no recommended skills are found, announce "No additional agent skills were recommended for this project context." and continue to Section 2.7.
+   - If no relevant installed skills or catalog recommendations are found, announce that none were identified and continue to Section 2.7. Relevant installed skills must still be considered even without a catalog.
    - If recommended skills are found, present them with descriptions and ask:
      - A) Use already installed matching skills.
      - B) Show installation sources for missing skills.
@@ -378,7 +349,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 3. **Process Selection:**
    - For already installed matching skills, read each relevant `SKILL.md` and record that the generated Conductor plan should apply those constraints.
    - For missing skills, do not download anything automatically. Show the catalog URL/source and ask for explicit user approval before any network or external install step.
-   - If new skills are installed, instruct the user to restart/reload Codex skills if their environment requires it before continuing.
+   - If new skills are installed, instruct the user to restart/reload installed skills if their environment requires it before continuing.
 
 4. **Commit State:** Upon completion or skip, write to `conductor/setup_state.json` with the exact content:
    `{"last_successful_step": "2.6_agent_skills"}`
@@ -426,7 +397,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
 
 1. **Transition to Requirements:** Announce that the initial project setup is complete. State that you will now begin defining the high-level product requirements by asking about topics like user stories and functional/non-functional requirements.
 2. **Analyze Context:** Read and analyze the content of `conductor/product.md` to understand the project's core concept.
-3. **Ask Questions Sequentially:** Ask one question at a time. Wait for and process the user's response before asking the next question. Continue this interactive process until you have gathered enough information.
+3. **Ask Questions Sequentially:** Ask only for missing information. Group related questions in a structured form when available; otherwise ask one at a time. Stop once enough information is available.
 
    - **CONSTRAINT** Limit your inquiries to a maximum of 5 questions.
    - **SUGGESTIONS:** For each question, generate 3 high-quality suggested answers based on common patterns or context you already have.
@@ -442,7 +413,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
        - **If Additive:** Formulate an open-ended question that encourages multiple points. You MUST then present a list of options and add the exact phrase "(Select all that apply)" directly after the question.
        - **If Exclusive Choice:** Formulate a direct question that guides the user to a single, clear decision. You MUST NOT add "(Select all that apply)".
 
-     - **3. Interaction Flow:** \* **CRITICAL:** You MUST ask questions sequentially (one by one). Do not ask multiple questions in a single turn. Wait for the user's response after each question.
+     - **3. Interaction Flow:** \* **CRITICAL:** Ask only questions needed to resolve missing information. A structured form may group related questions; in plain chat, ask one question at a time and wait for the answer.
        - The last two options for every multiple-choice question MUST be "Type your own answer" and "Auto-generate the rest of requirements and move to the next step".
        - Confirm your understanding by summarizing before moving on.
      - **Format:** You MUST present these as a vertical list, with each option on its own line.
@@ -495,7 +466,7 @@ CRITICAL: When determining model complexity, favor deep reasoning. Context-drive
     ---
 
     - [ ] **Track: <Track Description>**
-          _Link: [./<Tracks Directory Name>/<track_id>/](./<Tracks Directory Name>/<track_id>/)_
+          _Link: [./<Tracks Directory Name>/<track_id>/index.md](./<Tracks Directory Name>/<track_id>/index.md)_
     ```
 
     (Replace `<Tracks Directory Name>` with the actual name of the tracks folder resolved via the protocol.)

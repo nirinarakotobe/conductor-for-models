@@ -1,301 +1,123 @@
-# conductor_for_codex
+# Conductor for Models
 
-Portable Conductor-style bootstrap for Codex, using transparent plain markdown skill files.
+Conductor for Models is a multi-platform port of the original Gemini CLI Conductor project (https://github.com/gemini-cli-extensions/conductor).
+
+It preserves Conductor's context-driven lifecycle and artifact model while adapting the integration layer for:
+
+- Codex
+- Claude Code
+- Antigravity
+- OpenCode
+
+The [core contract](conductor-core/README.md) defines the lifecycle and shared behavior across platforms.
 
 ## Start Here
 
-If you are new to Conductor, read [`what_is_conductor.md`](what_is_conductor.md) first.
+If you are new to Conductor, read [`what_is_conductor.md`](what_is_conductor.md).
 
-## Install Once, Use Everywhere
+For migration context, read [`docs/migration.md`](docs/migration.md).
 
-This repo uses a two-step model:
+For the initial comparison summary, read [`docs/inspection-summary.md`](docs/inspection-summary.md).
 
-1. Run one installer script once per machine/user (global install).
-2. Run `codex_conductor_init` inside any repo you want to initialize (repo init).
-
-The global install gives you reusable skills and a global init command.
-The repo init adds only local project files needed for Conductor-style workflow.
-
-## Transparency
-
-This repo includes:
-
-- Skill content as plain markdown files under `skills/`
-- Conductor templates under `templates/` (workflow + code style guides)
-
-- No encoded/base64 skill payloads are used for installation.
-- Both installers copy from `skills/<name>/SKILL.md` so users can inspect everything before running.
-
-## What Gets Installed
-
-Global install (user profile, offline):
-
-- Skills in global Codex home:
-  - `conductor-setup`
-  - `conductor-status`
-  - `conductor-implement`
-  - `conductor-newTrack`
-  - `conductor-review`
-  - `conductor-revert`
-  - `update-conductor`
-- Templates in global Codex home:
-  - Windows: `%USERPROFILE%\.codex\conductor\templates\...`
-  - macOS: `$HOME/.codex/conductor/templates/...`
-  - Linux: `$HOME/.codex/conductor/templates/...`
-- Global init command:
-  - Windows: `%USERPROFILE%\.codex\bin\codex_conductor_init.cmd`
-  - macOS: `$HOME/.local/bin/codex_conductor_init`
-  - Linux: `$HOME/.local/bin/codex_conductor_init`
-- Skill recommendation catalog:
-  - Windows: `%USERPROFILE%\.codex\conductor\skills\catalog.md`
-  - macOS: `$HOME/.codex/conductor/skills/catalog.md`
-  - Linux: `$HOME/.codex/conductor/skills/catalog.md`
-
-## What Happens in a Repo
-
-When you run repo init, it creates/updates local files in that repo:
-
-- `.codex/skills/<skill>/SKILL.md` (copied from global install)
-- `conductor/templates/...` (copied from global templates; non-destructive)
-- `conductor/skills/catalog.md` (copied from the global catalog; non-destructive)
-- `AGENTS.md` rule line:
-  - `Always run $conductor-status before doing anything else.`
-
-Repo init leaves `.gitignore` unchanged. The generated `conductor/` directory is normal Conductor project state and can be tracked by Git.
-
-### Why there are two styleguide locations?
-
-- `conductor/templates/code_styleguides/` is the **template library** (the available guides to choose from).
-- `conductor/code_styleguides/` is the **active project guides** created during `$conductor-setup`.
-
-## Safety (Non-Destructive by Design)
-
-This setup is intentionally non-destructive:
-
-- It never deletes your project files.
-- It updates Conductor-owned files under existing `.codex` and `conductor` folders.
-- It leaves unrelated files in those folders intact.
-- During global install, it may replace an older generated `codex_conductor_init` script so repo init uses the latest update behavior.
-- For `AGENTS.md`:
-  - If missing, create it.
-  - If present, append the required conductor-status rule only if missing.
-- For `.gitignore`:
-  - It is not created or modified by repo init.
-
-In short: current bundled Conductor files are refreshed in place, without deleting unrelated user files.
-
-## Requirements
-
-Windows:
-
-- PowerShell 5.1+
-
-macOS:
-
-- `bash`
-- A shell that can run `$HOME/.local/bin/codex_conductor_init` after install, such as `zsh` or `bash`
-
-Linux:
-
-- `bash`
-
-## Install on Windows
-
-Run from the folder containing `conductor_for_codex.ps1`:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\conductor_for_codex.ps1
-```
-
-What each part does:
-
-- `powershell`: starts a new PowerShell process.
-- `-NoProfile`: avoids loading profile scripts for predictable behavior.
-- `-ExecutionPolicy Bypass`: avoids script policy blocking for this run.
-- `-File .\conductor_for_codex.ps1`: runs the installer.
-
-Advanced override:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\conductor_for_codex.ps1 `
-  -CodexHome "$env:USERPROFILE\.codex" `
-  -BinDir "$env:USERPROFILE\.codex\bin" `
-  -SkipPathUpdate
-```
-
-Flags:
-
-- `-CodexHome`: custom global Codex home directory.
-- `-BinDir`: custom install path for `codex_conductor_init.*`.
-- `-SkipPathUpdate`: skip adding the bin directory to user PATH.
-  - Use this only if you intentionally manage PATH yourself.
-  - Recommended default: do not pass `-SkipPathUpdate`, so `codex_conductor_init.cmd` works globally.
-
-## Install on macOS
-
-Run from the folder containing `conductor_for_codex.sh`:
-
-```bash
-bash ./conductor_for_codex.sh
-```
-
-Advanced override:
-
-```bash
-CODEX_HOME="$HOME/.codex" BIN_DIR="$HOME/.local/bin" NO_PATH_HINT=0 bash ./conductor_for_codex.sh
-```
-
-Variables:
-
-- `CODEX_HOME`: custom global Codex home directory.
-- `BIN_DIR`: custom install path for `codex_conductor_init`.
-- `NO_PATH_HINT=0`: print PATH hint if needed.
-
-If `$HOME/.local/bin` is not already on your PATH, add it to your shell profile. For the default macOS shell:
-
-```zsh
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-```
-
-## Install on Linux
-
-```bash
-bash ./conductor_for_codex.sh
-```
-
-Advanced override:
-
-```bash
-CODEX_HOME="$HOME/.codex" BIN_DIR="$HOME/.local/bin" NO_PATH_HINT=0 bash ./conductor_for_codex.sh
-```
-
-Variables:
-
-- `CODEX_HOME`: custom global Codex home directory.
-- `BIN_DIR`: custom install path for `codex_conductor_init`.
-- `NO_PATH_HINT=0`: print PATH hint if needed.
-
-## Admin / sudo
-
-- Windows: admin is not required.
-  - Installs to your user profile.
-  - Updates user PATH only (not machine PATH).
-- macOS: sudo is not required.
-  - Installs under `$HOME`.
-  - Does not modify your shell profile automatically.
-- Linux: sudo is not required.
-  - Installs under `$HOME`.
-
-## Use It Globally
-
-After global install, open any repo directory and run:
-
-- Windows: `codex_conductor_init.cmd`
-- macOS: `codex_conductor_init`
-- Linux: `codex_conductor_init`
-
-If PowerShell policy blocks `.ps1` resolution, use:
-
-```powershell
-codex_conductor_init.cmd
-```
-
-or run init explicitly:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.codex\bin\codex_conductor_init.ps1"
-```
-
-## Folder Layout
-
-Repo-local after repo init:
+## Architecture
 
 ```text
-your-repo/
-  .codex/
-    skills/
-      conductor-setup/
-        SKILL.md
-      conductor-status/
-        SKILL.md
-      conductor-implement/
-        SKILL.md
-      conductor-newTrack/
-        SKILL.md
-      conductor-review/
-        SKILL.md
-      conductor-revert/
-        SKILL.md
-      update-conductor/
-        SKILL.md
-  conductor/
-    templates/
-      workflow.md
-      code_styleguides/
-        *.md
-    skills/
-      catalog.md
-  AGENTS.md
+conductor-core/
+  context/                  # Shared project guidance and file resolution rules
+  lifecycle/                # Shared lifecycle instructions
+  schema/                   # Portable track metadata schema
+  templates/                # Shared workflow and code style templates
+adapters/
+  codex/                    # Codex adapter documentation
+  claude/                   # Claude Code adapter documentation
+  antigravity/              # Antigravity adapter documentation
+  opencode/                 # OpenCode role definitions
 ```
 
-Global install on Windows:
+`conductor-core/` is the shared contract. Each adapter provides a platform-native way to run the same lifecycle:
+
+1. `setup`
+2. `newTrack`
+3. `implement`
+4. `status`
+5. `review`
+6. `revert`
+
+## Conductor Artifacts
+
+Conductor state lives in normal project files:
 
 ```text
-%USERPROFILE%\.codex\
-  skills\
-    (same 7 skill folders)
-  conductor\
-    templates\
-      workflow.md
-      code_styleguides\
-        *.md
-    skills\
-      catalog.md
-  bin\
-    codex_conductor_init.cmd
-    codex_conductor_init.ps1
+conductor/
+  index.md
+  reference/file-resolution.md
+  product.md
+  product-guidelines.md
+  tech-stack.md
+  workflow.md
+  tracks.md
+  code_styleguides/
+  tracks/
+    <track_id>/
+      index.md
+      spec.md
+      plan.md
+      metadata.json
 ```
 
-Global install on Linux:
+Do not add `conductor/` to ignore rules by default. These artifacts are part of the project workflow and may be tracked.
 
-```text
-$HOME/.codex/
-  skills/
-    (same 7 skill folders)
-  conductor/
-    templates/
-      workflow.md
-      code_styleguides/
-        *.md
-    skills/
-      catalog.md
-$HOME/.local/bin/
-  codex_conductor_init
+### Plan Task Semantics
+
+Track plans treat both parent tasks and nested subtasks in `plan.md` as first-class plan items.
+
+- Parent tasks use `- [ ] Task: ...`, `- [~] Task: ...`, or `- [x] Task: ...`.
+- Subtasks use nested checkbox lines such as `- [ ] ...`, `- [~] ...`, or `- [x] ...` below a parent task.
+- Implement, status, review, and revert flows must consider subtask entries when reading recorded progress and commit SHAs. Report parent and subtask progress separately, and deduplicate shared commit SHAs.
+- A parent task with any incomplete nested subtask remains incomplete; it is marked complete only after all of its subtasks are complete.
+
+## Support Matrix
+
+| Platform | Status | Native mapping | Notes |
+| --- | --- | --- | --- |
+| Codex | Supported | `AGENTS.md`, skills, installers | Installs skills locally in the target project. |
+| Claude Code | Adapter added | `CLAUDE.md`, `.claude/skills/` | Close lifecycle fit through skills. |
+| Antigravity | Adapter added | `.agents/skills/`, `.agents/rules/` | Validate against the installed Antigravity version. |
+| OpenCode | Adapter added | `AGENTS.md`, `.opencode/commands/`, `.opencode/agents/` | Strong command/agent mapping. |
+
+See [`docs/platform-differences.md`](docs/platform-differences.md) for known limitations.
+
+## Installation
+
+Run the installer for your operating system, choose one or more platforms, and enter the target project directory.
+
+macOS and Linux:
+
+```bash
+bash ./conductor-for-models.sh
 ```
 
-Global install on macOS:
+Windows PowerShell:
 
-```text
-$HOME/.codex/
-  skills/
-    (same 7 skill folders)
-  conductor/
-    templates/
-      workflow.md
-      code_styleguides/
-        *.md
-    skills/
-      catalog.md
-$HOME/.local/bin/
-  codex_conductor_init
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\conductor-for-models.ps1
 ```
 
-## Re-run / Refresh
+Installation is local to the selected project. Existing `AGENTS.md`, `CLAUDE.md`, Antigravity Conductor rules, and personalized skill catalogs are preserved; add Conductor guidance manually if those files already exist. Conductor-owned adapter files and templates are updated. Run the appropriate setup command in your assistant after installation.
 
-Rerunning installer or repo init is safe and idempotent.
+## Shared Core Development
 
-- Existing Conductor-owned targets are updated from the bundled files.
-- Known generated init scripts are refreshed so repo init gets the latest behavior.
-- Missing required lines are appended once.
-- Duplicate required lines are avoided.
+When updating Conductor behavior:
+
+1. Consult the shared contract and file resolution protocol in `conductor-core/`.
+2. Update shared templates or schemas under `conductor-core/`.
+3. Reflect platform-specific changes only in the affected adapter.
+4. Maintain lifecycle instructions in `conductor-core/lifecycle/`.
+
+## Codex Compatibility
+
+`conductor-core/lifecycle/` is the source for lifecycle instructions; `conductor-core/templates/` supplies shared templates. Codex and Antigravity use `.agents/skills/`; Claude Code uses `.claude/skills/`, and OpenCode receives commands.
+
+## Legal
+
+License: [Apache License 2.0](LICENSE)
