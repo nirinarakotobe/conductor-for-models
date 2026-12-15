@@ -1,6 +1,6 @@
 # Conductor for Models
 
-Conductor for Models is a multi-platform port of the original Gemini CLI Conductor project.
+Conductor for Models is a multi-platform port of the original Gemini CLI Conductor project (https://github.com/gemini-cli-extensions/conductor).
 
 It preserves Conductor's context-driven lifecycle and artifact model while adapting the integration layer for:
 
@@ -9,7 +9,7 @@ It preserves Conductor's context-driven lifecycle and artifact model while adapt
 - Antigravity
 - OpenCode
 
-The original Gemini CLI Conductor implementation remains the behavioral reference. When there is a conflict between adapter wording and the original lifecycle, prefer the original lifecycle unless the target platform cannot support it directly.
+The [core contract](conductor-core/README.md) defines the lifecycle and shared behavior across platforms.
 
 ## Start Here
 
@@ -23,19 +23,15 @@ For the initial comparison summary, read [`docs/inspection-summary.md`](docs/ins
 
 ```text
 conductor-core/
-  context/                  # Original Conductor context and file resolution rules
-  lifecycle/gemini-commands/ # Original Gemini command prompts for fidelity checks
-  policies/                 # Original Conductor policy reference
+  context/                  # Shared project guidance and file resolution rules
+  lifecycle/                # Shared lifecycle instructions
   schema/                   # Portable track metadata schema
-  skills/                   # Shared skill catalog
   templates/                # Shared workflow and code style templates
 adapters/
-  codex/                    # Codex skills, AGENTS guidance, installers
-  claude/                   # CLAUDE.md and Claude Code skills
-  antigravity/              # .agent workflows, skills, and rules
-  opencode/                 # AGENTS.md, commands, and agents
-skills/                     # Backward-compatible root Codex skills
-templates/                  # Backward-compatible root shared templates
+  codex/                    # Codex adapter documentation
+  claude/                   # Claude Code adapter documentation
+  antigravity/              # Antigravity adapter documentation
+  opencode/                 # OpenCode role definitions
 ```
 
 `conductor-core/` is the shared contract. Each adapter provides a platform-native way to run the same lifecycle:
@@ -54,6 +50,7 @@ Conductor state lives in normal project files:
 ```text
 conductor/
   index.md
+  reference/file-resolution.md
   product.md
   product-guidelines.md
   tech-stack.md
@@ -70,134 +67,56 @@ conductor/
 
 Do not add `conductor/` to ignore rules by default. These artifacts are part of the project workflow and may be tracked.
 
+### Plan Task Semantics
+
+Track plans treat both parent tasks and nested subtasks in `plan.md` as first-class plan items.
+
+- Parent tasks use `- [ ] Task: ...`, `- [~] Task: ...`, or `- [x] Task: ...`.
+- Subtasks use nested checkbox lines such as `- [ ] ...`, `- [~] ...`, or `- [x] ...` below a parent task.
+- Implement, status, review, and revert flows must consider subtask entries when reading recorded progress and commit SHAs. Report parent and subtask progress separately, and deduplicate shared commit SHAs.
+- A parent task with any incomplete nested subtask remains incomplete; it is marked complete only after all of its subtasks are complete.
+
 ## Support Matrix
 
 | Platform | Status | Native mapping | Notes |
 | --- | --- | --- | --- |
-| Codex | Supported | `AGENTS.md`, skills, installers | Existing root Codex path remains compatible. |
+| Codex | Supported | `AGENTS.md`, skills, installers | Installs skills locally in the target project. |
 | Claude Code | Adapter added | `CLAUDE.md`, `.claude/skills/` | Close lifecycle fit through skills. |
-| Antigravity | Adapter added | `.agent/workflows/`, `.agent/skills/`, rules | Validate against the installed Antigravity version. |
+| Antigravity | Adapter added | `.agents/skills/`, `.agents/rules/` | Validate against the installed Antigravity version. |
 | OpenCode | Adapter added | `AGENTS.md`, `.opencode/commands/`, `.opencode/agents/` | Strong command/agent mapping. |
 
 See [`docs/platform-differences.md`](docs/platform-differences.md) for known limitations.
 
-## Codex Installation
+## Installation
 
-The original Codex install flow is preserved.
+Run the installer for your operating system, choose one or more platforms, and enter the target project directory.
 
-### macOS and Linux
-
-```bash
-bash ./conductor_for_codex.sh
-```
-
-Then initialize any target repository:
+macOS and Linux:
 
 ```bash
-codex_conductor_init
+bash ./conductor-for-models.sh
 ```
 
-### Windows
+Windows PowerShell:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\conductor_for_codex.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\conductor-for-models.ps1
 ```
 
-Then initialize any target repository:
-
-```powershell
-codex_conductor_init.cmd
-```
-
-Codex repo initialization creates or updates:
-
-- `.codex/skills/<skill>/SKILL.md`
-- `conductor/templates/...`
-- `conductor/skills/catalog.md`
-- `AGENTS.md` with the required status rule
-
-It leaves `.gitignore` unchanged.
-
-## Claude Code Installation
-
-Copy the Claude adapter files into the target repository:
-
-```bash
-bash adapters/claude/install.sh /path/to/target-repo
-```
-
-Equivalent manual layout:
-
-```text
-adapters/claude/CLAUDE.md -> CLAUDE.md
-adapters/claude/.claude/skills/ -> .claude/skills/
-```
-
-Use the lifecycle skills:
-
-- `conductor-setup`
-- `conductor-newTrack`
-- `conductor-implement`
-- `conductor-status`
-- `conductor-review`
-- `conductor-revert`
-
-## Antigravity Installation
-
-Copy the Antigravity adapter files into the target repository:
-
-```bash
-bash adapters/antigravity/install.sh /path/to/target-repo
-```
-
-Equivalent manual layout:
-
-```text
-adapters/antigravity/.agent/ -> .agent/
-adapters/antigravity/rules.md -> your Antigravity rule location
-```
-
-Use the workflow files under `.agent/workflows/` for the six Conductor lifecycle operations. The Antigravity adapter is intentionally conservative because workflow and rule conventions should be checked against the local Antigravity release.
-
-## OpenCode Installation
-
-Copy the OpenCode adapter files into the target repository:
-
-```bash
-bash adapters/opencode/install.sh /path/to/target-repo
-```
-
-Equivalent manual layout:
-
-```text
-adapters/opencode/AGENTS.md -> AGENTS.md
-adapters/opencode/.opencode/commands/ -> .opencode/commands/
-adapters/opencode/.opencode/agents/ -> .opencode/agents/
-```
-
-Use the `conductor-*` commands for lifecycle operations and the planner, implementer, and reviewer agents for bounded specialist work.
+Installation is local to the selected project. Existing `AGENTS.md`, `CLAUDE.md`, Antigravity Conductor rules, and personalized skill catalogs are preserved; add Conductor guidance manually if those files already exist. Conductor-owned adapter files and templates are updated. Run the appropriate setup command in your assistant after installation.
 
 ## Shared Core Development
 
 When updating Conductor behavior:
 
-1. Compare against `conductor-core/lifecycle/gemini-commands/`.
+1. Consult the shared contract and file resolution protocol in `conductor-core/`.
 2. Update shared templates or schemas under `conductor-core/`.
 3. Reflect platform-specific changes only in the affected adapter.
-4. Keep root Codex files compatible unless a migration note explicitly says otherwise.
+4. Maintain lifecycle instructions in `conductor-core/lifecycle/`.
 
-## Existing Codex Layout
+## Codex Compatibility
 
-The root-level Codex assets remain for compatibility:
-
-```text
-skills/
-templates/
-conductor_for_codex.sh
-conductor_for_codex.ps1
-```
-
-The same assets are mirrored in `adapters/codex/` to make the new adapter structure explicit.
+`conductor-core/lifecycle/` is the source for lifecycle instructions; `conductor-core/templates/` supplies shared templates. Codex and Antigravity use `.agents/skills/`; Claude Code uses `.claude/skills/`, and OpenCode receives commands.
 
 ## Legal
 

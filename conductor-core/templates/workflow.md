@@ -15,9 +15,16 @@ All tasks follow a strict lifecycle:
 
 ### Standard Task Workflow
 
-1. **Select Task:** Choose the next available task from `plan.md` in sequential order
+1. **Select Task:** Choose the next available unchecked item from `plan.md` in sequential order.
+   - Parent tasks use `- [ ] Task: ...`, `- [~] Task: ...`, or `- [x] Task: ...`.
+   - Subtasks use nested checkbox lines such as `- [ ] ...`, `- [~] ...`, or `- [x] ...` below a parent task.
+   - Subtasks are progress items within their parent task. No code commit, plan-update commit, Git note, or commit SHA is required for an individual subtask.
+   - If a parent task has subtasks, select and complete each nested subtask before marking the parent task complete.
+   - A parent task with any nested `[ ]` or `[~]` subtask MUST remain `[~]` or `[ ]`; it MUST NOT be marked `[x]`.
+   - If a parent task is marked `[x]` while any nested subtask is incomplete, treat the plan as inconsistent, reopen the parent to `[~]`, and continue with the first incomplete subtask.
 
-2. **Mark In Progress:** Before beginning work, edit `plan.md` and change the task from `[ ]` to `[~]`
+2. **Mark In Progress:** Before beginning work, edit `plan.md` and change the selected task or subtask from `[ ]` to `[~]`.
+   - When starting a subtask, ensure its parent task is also marked `[~]`.
 
 3. **Write Failing Tests (Red Phase):**
    - Create a new test file for the feature or bug fix.
@@ -44,7 +51,9 @@ All tasks follow a strict lifecycle:
    - Add dated note explaining the change
    - Resume implementation
 
-8. **Commit Code Changes:**
+When a subtask is complete, mark it `[x]` in the plan without a commit or SHA, then continue with the next subtask. Keep its parent `[~]` until all subtasks and parent-level work are complete. Steps 8–11 apply to the completed parent task, not to each subtask.
+
+8. **Commit Code Changes (Parent Task):**
    - Stage all code changes related to the task.
    - Propose a clear, concise commit message e.g, `feat(ui): Create basic HTML structure for calculator`.
    - Perform the commit.
@@ -59,7 +68,8 @@ All tasks follow a strict lifecycle:
      ```
 
 10. **Get and Record Task Commit SHA:**
-    - **Step 10.1: Update Plan:** Read `plan.md`, find the line for the completed task, update its status from `[~]` to `[x]`, and append the first 7 characters of the *just-completed commit's* commit hash.
+    - **Step 10.1: Update Plan:** Read `plan.md`, find the line for the completed parent task, update its status from `[~]` to `[x]`, and append the first 7 characters of the *just-completed task commit's* hash.
+    - **Step 10.1a: Parent Completion Rule:** Before completing the parent task, verify that every nested subtask is `[x]`; otherwise keep the parent `[~]` and continue the unfinished work.
     - **Step 10.2: Write Plan:** Write the updated content back to `plan.md`.
 
 11. **Commit Plan Update:**
@@ -68,7 +78,7 @@ All tasks follow a strict lifecycle:
 
 ### Phase Completion Verification and Checkpointing Protocol
 
-**Trigger:** This protocol is executed immediately after a task is completed that also concludes a phase in `plan.md`.
+**Trigger:** This protocol is executed after the parent task that concludes a phase in `plan.md` is completed.
 
 1.  **Announce Protocol Start:** Inform the user that the phase is complete and the verification and checkpointing protocol has begun.
 

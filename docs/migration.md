@@ -1,22 +1,22 @@
 # Migration Note
 
-This repository started as a Codex-oriented port of the Gemini CLI Conductor extension. It now has a multi-platform layout.
+This repository started as a Codex-oriented port. It now has a multi-platform layout.
 
 ## What Changed
 
 - Shared Conductor assets are now collected under `conductor-core/`.
-- The existing Codex implementation remains at the repository root and is also mirrored under `adapters/codex/`.
+- Lifecycle instructions for all platforms are maintained once in the `conductor-core/lifecycle/` directory.
 - Claude Code, Antigravity, and OpenCode adapter folders have been added with platform-native command, workflow, skill, rule, or agent entry points.
-- Documentation now treats Gemini CLI Conductor as the behavioral reference rather than treating Codex as the only supported target.
+- The shared core defines platform-neutral behavior.
 
 ## Compatibility
 
-Existing Codex usage is preserved:
+Installation:
 
-- `conductor_for_codex.sh` and `conductor_for_codex.ps1` remain at the root.
-- Root `skills/` and `templates/` remain in place.
-- Repo initialization still installs `.codex/skills/...`, `conductor/templates/...`, `conductor/skills/catalog.md`, and the `AGENTS.md` status rule.
+- The common installer at the root installs the selected adapters into a target project.
+- `conductor-core/lifecycle/` contains the common lifecycle instructions; shared templates live in `conductor-core/templates/`.
+- Codex installation provides project-local `.agents/skills/...`, shared templates and optional user-provided catalogs; existing guidance is preserved.
 
 ## Porting Rule
 
-When a platform has no direct equivalent to a Gemini CLI feature, the adapter should implement the closest faithful native mechanism and document the gap. It should not alter the shared `conductor/` artifact model.
+When a platform lacks a direct equivalent to a shared capability, the adapter should implement the closest native mechanism and document the gap. It should not alter the shared `conductor/` artifact model.

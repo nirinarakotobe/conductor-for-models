@@ -39,26 +39,17 @@ The result is usually less coordination overhead and steadier output quality.
 
 ## Why This Repo Exists
 
-This repo brings a Conductor-style workflow into Codex by installing:
-
-- Conductor-focused skills globally.
-- A global repo init command (`codex_conductor_init`) you can run in any project.
-
-That gives you a simple pattern:
-
-1. Install once globally.
-2. Run repo init where needed.
-3. Start with `$conductor-status` and work from current project state.
+This repository brings the Conductor workflow to multiple assistants. Run the common installer, select the platforms you use and choose a project directory. The installer adds project-local skills and templates; start with the setup workflow in your assistant.
 
 ## Commands (Codex Skills)
 
-This repo installs these commands/skills into Codex. The exact behavior is defined by the `skills/*/SKILL.md` files.
+This repo installs these commands/skills into Codex. The exact behavior is defined by the `conductor-core/lifecycle/` files.
 
 | Command | What it does | Reads/Writes (typical) |
 | --- | --- | --- |
 | `$conductor-setup` | Guided project setup: defines product docs, chooses style guides, and configures workflow. | Writes `conductor/product.md`, `conductor/product-guidelines.md`, `conductor/tech-stack.md`, `conductor/workflow.md`, `conductor/code_styleguides/`, `conductor/tracks.md`, `conductor/setup_state.json` |
 | `$conductor-status` | Status overview of your current tracks and active work. | Reads `conductor/tracks.md` and linked track plans |
-| `$conductor-newTrack` | Create a new track with an interactive `spec.md` and `plan.md`, then register it. | Writes `conductor/tracks/<track_id>/*` and appends to `conductor/tracks.md` |
+| `$conductor-newtrack` | Create a new track with an interactive `spec.md` and `plan.md`, then register it. | Writes `conductor/tracks/<track_id>/*` and appends to `conductor/tracks.md` |
 | `$conductor-implement` | Implement tasks from the selected track plan in order. | Reads `conductor/tracks.md`, `conductor/tracks/<id>/plan.md`, `conductor/workflow.md`; updates plan/tracks statuses as it progresses |
 | `$conductor-review` | Review a track, revision range, or current changes against the plan, product guidelines, style guides, tests, and relevant installed skills. | Reads Conductor context and git diffs; optionally applies review fixes with user approval |
 | `$conductor-revert` | Revert a track/phase/task by analyzing git history and Conductor artifacts. | Reads tracks/plans; performs git reverts per the selected scope |
@@ -66,11 +57,7 @@ This repo installs these commands/skills into Codex. The exact behavior is defin
 
 ## Credit
 
-This project is directly inspired by the original Gemini Conductor approach.
-
-Original source/reference:
-
-- Gemini Conductor extension: <https://github.com/gemini-cli-extensions/conductor>
+See the attribution in the project README.
 
 ## Next Step
 

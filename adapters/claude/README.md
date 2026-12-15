@@ -1,32 +1,24 @@
 # Claude Code Adapter
 
-The Claude Code adapter maps Conductor lifecycle operations to project memory plus skills.
+## Installation
 
-## Install Shape
+Run the common installer described in the [project README](../../README.md#installation), select Claude Code, and choose a project directory. The adapter source is `conductor-core/lifecycle/`.
 
-Copy or sync these files into a Claude Code project:
+## Installed Files
 
-```text
-CLAUDE.md
-.claude/skills/conductor-setup/SKILL.md
-.claude/skills/conductor-newTrack/SKILL.md
-.claude/skills/conductor-implement/SKILL.md
-.claude/skills/conductor-status/SKILL.md
-.claude/skills/conductor-review/SKILL.md
-.claude/skills/conductor-revert/SKILL.md
-```
+Platform-specific: `CLAUDE.md`, `.claude/skills/<skill>/SKILL.md`. Guidance is generated from `conductor-core/context/project-guidance.md`. The installer also provides `conductor/templates/` and `conductor/reference/file-resolution.md`.
 
 ## Mapping
 
-| Conductor lifecycle | Claude Code entry |
+| Lifecycle operation | Installed entry point |
 | --- | --- |
 | `setup` | `.claude/skills/conductor-setup/SKILL.md` |
-| `newTrack` | `.claude/skills/conductor-newTrack/SKILL.md` |
+| `newTrack` | `.claude/skills/conductor-newtrack/SKILL.md` |
 | `implement` | `.claude/skills/conductor-implement/SKILL.md` |
 | `status` | `.claude/skills/conductor-status/SKILL.md` |
 | `review` | `.claude/skills/conductor-review/SKILL.md` |
 | `revert` | `.claude/skills/conductor-revert/SKILL.md` |
 
-## Notes
+## Notes and Limitations
 
-The skill files are adapted from the Codex port and preserve the shared `conductor/` artifact model. Invocation syntax may vary by Claude Code version.
+Existing `CLAUDE.md` is preserved and may require manual integration of the supplied guidance.

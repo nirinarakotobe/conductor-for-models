@@ -1,27 +1,24 @@
 # Codex Adapter
 
-The Codex adapter is the original working port preserved for backward compatibility.
+## Installation
 
-## Entry Points
+Run the common installer described in the [project README](../../README.md#installation), select Codex, and choose a project directory. The adapter source is `conductor-core/lifecycle/`.
 
-- Root installer scripts:
-  - `conductor_for_codex.sh`
-  - `conductor_for_codex.ps1`
-- Mirrored installer copies:
-  - `adapters/codex/installers/conductor_for_codex.sh`
-  - `adapters/codex/installers/conductor_for_codex.ps1`
-- Skills:
-  - `adapters/codex/skills/conductor-setup/SKILL.md`
-  - `adapters/codex/skills/conductor-newTrack/SKILL.md`
-  - `adapters/codex/skills/conductor-implement/SKILL.md`
-  - `adapters/codex/skills/conductor-status/SKILL.md`
-  - `adapters/codex/skills/conductor-review/SKILL.md`
-  - `adapters/codex/skills/conductor-revert/SKILL.md`
+## Installed Files
+
+Platform-specific: `AGENTS.md`, `.agents/skills/<skill>/SKILL.md`. Guidance is generated from `conductor-core/context/project-guidance.md`. The installer also provides `conductor/templates/` and `conductor/reference/file-resolution.md`.
 
 ## Mapping
 
-Codex does not rely on Gemini-style user-defined slash commands. It maps Conductor lifecycle operations to Codex skills and repository guidance in `AGENTS.md`.
+| Lifecycle operation | Installed entry point |
+| --- | --- |
+| `setup` | `.agents/skills/conductor-setup/SKILL.md` |
+| `newTrack` | `.agents/skills/conductor-newtrack/SKILL.md` |
+| `implement` | `.agents/skills/conductor-implement/SKILL.md` |
+| `status` | `.agents/skills/conductor-status/SKILL.md` |
+| `review` | `.agents/skills/conductor-review/SKILL.md` |
+| `revert` | `.agents/skills/conductor-revert/SKILL.md` |
 
-## Compatibility
+## Notes and Limitations
 
-The root Codex files remain canonical for existing users. The adapter copy exists to make the multi-platform layout explicit and reviewable.
+The root `conductor-core/lifecycle/` directory is the source for Codex skills. `update-conductor` is also installed. Existing `AGENTS.md` is preserved and may require manual integration of the supplied guidance.

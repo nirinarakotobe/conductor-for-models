@@ -1,32 +1,24 @@
 # Antigravity Adapter
 
-The Antigravity adapter maps Conductor lifecycle operations to `.agent` workflows and skills.
+## Installation
 
-## Install Shape
+Run the common installer described in the [project README](../../README.md#installation), select Antigravity, and choose a project directory. The adapter source is `conductor-core/lifecycle/`.
 
-```text
-.agent/workflows/conductor-setup.md
-.agent/workflows/conductor-newTrack.md
-.agent/workflows/conductor-implement.md
-.agent/workflows/conductor-status.md
-.agent/workflows/conductor-review.md
-.agent/workflows/conductor-revert.md
-.agent/skills/planner.md
-.agent/skills/implementer.md
-.agent/skills/reviewer.md
-```
+## Installed Files
+
+Platform-specific: `.agents/rules/conductor.md`, `.agents/skills/<skill>/SKILL.md`. Guidance is generated from `conductor-core/context/project-guidance.md`. The installer also provides `conductor/templates/` and `conductor/reference/file-resolution.md`.
 
 ## Mapping
 
-| Conductor lifecycle | Antigravity entry |
+| Lifecycle operation | Installed entry point |
 | --- | --- |
-| `setup` | `.agent/workflows/conductor-setup.md` |
-| `newTrack` | `.agent/workflows/conductor-newTrack.md` |
-| `implement` | `.agent/workflows/conductor-implement.md` |
-| `status` | `.agent/workflows/conductor-status.md` |
-| `review` | `.agent/workflows/conductor-review.md` |
-| `revert` | `.agent/workflows/conductor-revert.md` |
+| `setup` | `.agents/skills/conductor-setup/SKILL.md` |
+| `newTrack` | `.agents/skills/conductor-newtrack/SKILL.md` |
+| `implement` | `.agents/skills/conductor-implement/SKILL.md` |
+| `status` | `.agents/skills/conductor-status/SKILL.md` |
+| `review` | `.agents/skills/conductor-review/SKILL.md` |
+| `revert` | `.agents/skills/conductor-revert/SKILL.md` |
 
-## Known Limitation
+## Notes and Limitations
 
-Antigravity command, workflow, rule, and skill conventions should be validated against the local Antigravity version. This adapter preserves Conductor behavior through the closest documented workflow/skill structure.
+The rule has `trigger: always_on`. Skills use the standard Antigravity project skill directory.
